@@ -19,8 +19,8 @@ class Rank(Enum):
 
 class Suit(Enum):
     SPADES = 1
-    CLUBS = 2
-    HEARTS = 3
+    HEARTS = 2
+    CLUBS = 3
     DIAMONDS = 4
 
 class CardType(Enum):
