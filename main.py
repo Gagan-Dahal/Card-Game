@@ -6,6 +6,9 @@ from terminal import render_hand
 from rich.console import Console
 from rich.live import Live
 from rich.layout import Layout
+from rich.panel import Panel
+from rich import box
+
 
 from readchar import readchar
 
@@ -49,7 +52,8 @@ if __name__ == "__main__":
 
     layout.split_column(
         Layout(name="main", ratio=1),
-        Layout(name="bottom", size=5),
+        # Layout(name="floor", size=3),
+        Layout(name="bottom", size=3),
         Layout(name="prompt", size=3)
     )
 
@@ -65,6 +69,7 @@ if __name__ == "__main__":
                 current_player = players[current_index]
 
                 layout["main"].update(f"[bold green]{current_player.name}[/bold green]")
+                # layout["floor"].update(Panel("Hello!", box=box.SQUARE))
                 layout["bottom"].update(render_hand(current_player.hand))
                 layout["prompt"].update("[dim red]Input n to go to next hand; q to exit[/dim red]")
 
