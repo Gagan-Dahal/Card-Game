@@ -1,16 +1,20 @@
 from rules import check_pure_sequence, check_tunella
 from classes import CardType, Card, Rank, Suit, Player
 from utils import create_deck, distribute_cards, sort_hand, shuffle
-from terminal import render_hand
+from terminal import render_hand, render_card
 
 from rich.console import Console
+from rich.console import Group
 from rich.live import Live
 from rich.layout import Layout
 from rich.panel import Panel
+from rich.text import Text
+from rich.table import Table
+from rich.align import Align
 from rich import box
 
 
-from readchar import readchar
+from readchar import readkey, key
 
 import sys
 
@@ -31,29 +35,22 @@ if __name__ == "__main__":
     deck = create_deck()
     shuffle(deck)
     distribute_cards([player1, player2, player3, player4], deck, 21)
-
-    # print(player1.hand)
-    # print(player2.hand)
-    # print(player3.hand)
-    # print(player4.hand)
+    card_on_floor = deck.pop()
+    card_drawn_from_deck = None
+    discard_pile = []
 
     sort_hand(player1.hand)
     sort_hand(player2.hand)
     sort_hand(player3.hand)
     sort_hand(player4.hand)
 
-    # print(player1.hand)
-    # print(player2.hand)
-    # print(player3.hand)
-    # print(player4.hand)
-
     console = Console()
     layout = Layout()
 
     layout.split_column(
         Layout(name="main", ratio=1),
-        # Layout(name="floor", size=3),
-        Layout(name="bottom", size=3),
+        Layout(name="floor", size=5),
+        Layout(name="bottom", size=5),
         Layout(name="prompt", size=3)
     )
 
@@ -61,38 +58,58 @@ if __name__ == "__main__":
     # Clear screen and display live layout
     players = [player1, player2, player3, player4]
 
-    current_index = 0
+    DEFAULT_PROMPT = "[light_blue]Input p to pick up a card; d to draw card from the deck;Input n to go to next hand; q to exit"
+
+    current_prompt = DEFAULT_PROMPT
+    to_throw_card = False
+
+    current_player_index = 0
+    current_card_index = 0
     try:
         with Live(layout, console=console, screen=True, refresh_per_second=10):
             enter_fullscreen()
             while True:
-                current_player = players[current_index]
-
+                current_player = players[current_player_index]
                 layout["main"].update(f"[bold green]{current_player.name}[/bold green]")
-                # layout["floor"].update(Panel("Hello!", box=box.SQUARE))
-                layout["bottom"].update(render_hand(current_player.hand))
-                layout["prompt"].update("[dim red]Input n to go to next hand; q to exit[/dim red]")
+                
+                floor_table = Table.grid(expand=False, padding=(0,2))
+                floor_table.add_column()
+                floor_table.add_column()
+                floor_table.add_row(Group(Text("Card on the Floor"), Align.center(render_card(card_on_floor))), Group(Text("Card from deck"), Align.center(render_card(card_drawn_from_deck) if card_drawn_from_deck else "")))
 
-                x = readchar()
+                layout["floor"].update(Align.center(floor_table))
+
+                layout["bottom"].update(Group(Text("Your Hand"), Align.center(render_hand(current_player.hand, *[current_card_index if to_throw_card else None]))))
+                layout["prompt"].update(current_prompt)
+
+                x = readkey()
                 if x == "q":
                     break
+                elif x == "p":
+                    current_prompt = "[light_green]Select a card to throw with arrow keys; Enter to confirm"
+                    to_throw_card = True
+                elif x == key.RIGHT and to_throw_card:
+                    current_card_index = (current_card_index + 1) % 21
+                elif x == key.LEFT and to_throw_card:
+                    current_card_index = ((current_card_index + 20) % 21)
+
+                elif x == "d":
+                    discard_pile.append(card_on_floor)
+                    card_drawn_from_deck = deck.pop()
+                    to_throw_card = True
+
+                elif x == key.ENTER and to_throw_card:
+                    thrown_card = current_player.remove_card(current_card_index)
+                    current_player.assign_card(card_drawn_from_deck if card_drawn_from_deck else card_on_floor)
+                    card_on_floor = thrown_card
+                    card_drawn_from_deck = None
+                    sort_hand(current_player.hand)
+
+                    to_throw_card = False
+                    current_prompt = DEFAULT_PROMPT
+                    current_card_index = 0
+                
                 else:
-                    current_index = (current_index + 1) % 4            
+                    current_player_index = (current_player_index + 1) % 4            
     finally:
         exit_fullscreen()
-
-    # with Live(
-    #     layout,
-    #     console=console,
-    #     screen=True,
-    #     refresh_per_second=10
-    # ):
-    #     import time
-    #     while True:
-    #         time.sleep(0.1)
-
-    # card1 = Card(card_type=CardType.Normal, suit = Suit.SPADES, rank = Rank.ACE)
-    # card2 = Card(card_type=CardType.Normal, suit = Suit.SPADES, rank = Rank.KING)
-    # card3 = Card(card_type=CardType.Normal, suit = Suit.SPADES, rank = Rank.QUEEN)
-    # card4 = Card(card_type=CardType.Master)
-    # print(check_pure_sequence(card4, card3, card1))

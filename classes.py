@@ -49,6 +49,8 @@ class Player:
         return f"{self.name}: {self.hand}"
     def assign_card(self, card:Card):
         self.hand.append(card)
+    def remove_card(self, card_index:int)->Card:
+        return self.hand.pop(card_index)
     def show_hand(self):
         print(self.hand)
 
